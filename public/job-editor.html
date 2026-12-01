@@ -221,20 +221,25 @@
               </label>
               <label class="flex items-center gap-2 text-sm text-slate-300" title="Genera el almacén de tableros de Ardis (.STD). No se combina con CSV ni JSON">
                 <input id="j-file-format-std" type="checkbox" class="rounded" onchange="onStdFormatChange()">
-                Almacén Ardis (.STD)
+                Almacén de tableros Ardis (.STD)
+              </label>
+              <label class="flex items-center gap-2 text-sm text-slate-300" title="Genera el almacén de cantos de Ardis (.EDG). No se combina con CSV, JSON ni STD">
+                <input id="j-file-format-edg" type="checkbox" class="rounded" onchange="onEdgFormatChange()">
+                Almacén de cantos Ardis (.EDG)
               </label>
             </div>
             <p id="std-format-help" class="hidden text-xs text-slate-500 mt-1">Genera el almacén de tableros de Ardis completo en cada ejecución. Solo se reescribe si cambia algo. Si ninguna fila es válida, se conserva el anterior.</p>
+            <p id="edg-format-help" class="hidden text-xs text-slate-500 mt-1">Genera el almacén de cantos de Ardis (.EDG) completo en cada ejecución. Solo se reescribe si cambia algo. Si ninguna fila es válida, se conserva el anterior. El identificador de índice (EdgeIndexID) lo genera Ardis y no se escribe.</p>
           </div>
           <div id="std-fields-block" class="hidden space-y-4">
             <div>
               <label class="block text-xs font-medium text-slate-400 mb-1">Nombre del almacén</label>
               <input id="j-std-store-name" type="text" maxlength="150" class="inp" placeholder="Tableros Caroball" oninput="updateStdPathPreview()">
-              <p class="text-xs text-slate-500 mt-1">Es el nombre que verás en Ardis, Materias primas (F10). Se guarda como &lt;nombre&gt;.STD en la carpeta de salida.</p>
+              <p id="j-std-store-help" class="text-xs text-slate-500 mt-1">Es el nombre que verás en Ardis, Materias primas (F10). Se guarda como &lt;nombre&gt;.STD en la carpeta de salida.</p>
               <p id="j-std-store-error" class="hidden text-xs text-red-400 mt-1"></p>
               <p class="text-xs text-slate-400 mt-1">Ruta final: <span id="j-std-path-preview" class="font-mono"></span></p>
             </div>
-            <div class="grid grid-cols-2 gap-4">
+            <div id="std-header-block" class="grid grid-cols-2 gap-4">
               <div>
                 <label class="block text-xs font-medium text-slate-400 mb-1">Almacén de retales (REST)</label>
                 <input id="j-std-rest" type="text" maxlength="200" class="inp" placeholder="Opcional">
@@ -285,7 +290,7 @@
     <!-- Step 3 -->
     <div id="step-3" class="hidden bg-surface rounded-xl border border-white/5 p-6">
       <h2 class="font-medium text-white mb-2">Paso 3: Mapeo de campos</h2>
-      <p class="text-xs text-slate-500 mb-5" data-std-text="Define qué se escribe en el almacén .STD de Ardis. Cada fila es una clave del almacén. Elige el modo según la fuente del valor:">Define cómo se construye el objeto que se envía a la API. Cada fila es un campo del JSON de salida. Elige el modo según la fuente del valor:</p>
+      <p class="text-xs text-slate-500 mb-5" data-std-text="Define qué se escribe en el almacén de tableros de Ardis (.STD). Cada fila es una clave del almacén. Elige el modo según la fuente del valor:" data-edg-text="Define qué se escribe en el almacén de cantos de Ardis (.EDG). Cada fila es una clave del almacén. Elige el modo según la fuente del valor:">Define cómo se construye el objeto que se envía a la API. Cada fila es un campo del JSON de salida. Elige el modo según la fuente del valor:</p>
 
       <!-- Modos hint cards -->
       <div class="grid grid-cols-3 gap-3 mb-6 text-xs">
@@ -295,7 +300,7 @@
             <span class="font-semibold text-blue-400">Campo Fuente</span>
           </div>
           <p class="text-slate-500">Toma el valor directamente de una columna del origen de datos. Puedes aplicar una transformación (mayúsculas, número, fecha ISO, etc.).</p>
-          <p class="text-slate-600 mt-1.5" data-std-html="Ej: columna <span class=&quot;font-mono text-slate-400&quot;>Descripcion</span> → clave STD <span class=&quot;font-mono text-slate-400&quot;>MATERIAAL</span>">Ej: columna <span class="font-mono text-slate-400">Descripcion</span> → campo API <span class="font-mono text-slate-400">nombre</span></p>
+          <p class="text-slate-600 mt-1.5" data-std-html="Ej: columna <span class=&quot;font-mono text-slate-400&quot;>Descripcion</span> → clave STD <span class=&quot;font-mono text-slate-400&quot;>MATERIAAL</span>" data-edg-html="Ej: columna <span class=&quot;font-mono text-slate-400&quot;>U_SEIMAlfa</span> → clave EDG <span class=&quot;font-mono text-slate-400&quot;>ID</span>">Ej: columna <span class="font-mono text-slate-400">Descripcion</span> → campo API <span class="font-mono text-slate-400">nombre</span></p>
         </div>
         <div class="bg-base rounded-lg border border-emerald-500/20 p-3">
           <div class="flex items-center gap-1.5 mb-1.5">
@@ -303,7 +308,7 @@
             <span class="font-semibold text-emerald-400">Fijo</span>
           </div>
           <p class="text-slate-500" data-std-text="Asigna un valor literal constante a la clave del almacén. Siempre escribe el mismo valor, independientemente de los datos del origen.">Asigna un valor literal constante al campo API. Siempre envía el mismo valor, independientemente de los datos del origen.</p>
-          <p class="text-slate-600 mt-1.5" data-std-html="Ej: <span class=&quot;font-mono text-slate-400&quot;>NOLIMIT</span> = <span class=&quot;font-mono text-slate-400&quot;>1</span> — o <span class=&quot;font-mono text-slate-400&quot;>AANT</span> = <span class=&quot;font-mono text-slate-400&quot;>0</span>">Ej: <span class="font-mono text-slate-400">espesor</span> = <span class="font-mono text-slate-400">10</span> — o <span class="font-mono text-slate-400">activo</span> = <span class="font-mono text-slate-400">true</span></p>
+          <p class="text-slate-600 mt-1.5" data-std-html="Ej: <span class=&quot;font-mono text-slate-400&quot;>NOLIMIT</span> = <span class=&quot;font-mono text-slate-400&quot;>1</span> — o <span class=&quot;font-mono text-slate-400&quot;>AANT</span> = <span class=&quot;font-mono text-slate-400&quot;>0</span>" data-edg-html="Ej: <span class=&quot;font-mono text-slate-400&quot;>SUPPL</span> = <span class=&quot;font-mono text-slate-400&quot;>50</span>">Ej: <span class="font-mono text-slate-400">espesor</span> = <span class="font-mono text-slate-400">10</span> — o <span class="font-mono text-slate-400">activo</span> = <span class="font-mono text-slate-400">true</span></p>
         </div>
         <div class="bg-base rounded-lg border border-purple-500/20 p-3">
           <div class="flex items-center gap-1.5 mb-1.5">
@@ -345,7 +350,7 @@
 
       <!-- Panel informativo del almacén Ardis (.STD) -->
       <div id="std-panel" class="hidden mb-5 bg-base rounded-lg border border-white/5 p-4 space-y-2">
-        <p class="text-xs font-medium text-slate-300">Campos del almacén Ardis (.STD)</p>
+        <p id="std-panel-title" class="text-xs font-medium text-slate-300">Campos del almacén Ardis (.STD)</p>
         <p class="text-xs text-slate-400">Obligatorias: <span id="std-required-list"></span></p>
         <ul class="text-xs text-slate-500 list-disc pl-5 space-y-0.5">
           <li>Si no se mapean: NOLIMIT=1 (ilimitado) y AANT=0.</li>
@@ -877,6 +882,7 @@
           document.getElementById('j-file-format-csv').checked = formats.includes('csv');
           document.getElementById('j-file-format-json').checked = formats.includes('json');
           document.getElementById('j-file-format-std').checked = formats.includes('ardis_std');
+          document.getElementById('j-file-format-edg').checked = formats.includes('ardis_edg');
           document.getElementById('j-std-store-name').value = j.std_store_name || '';
           document.getElementById('j-std-rest').value = j.std_header?.REST || '';
           document.getElementById('j-std-algmach').value = j.std_header?.ALGMACH || '';
@@ -1003,19 +1009,30 @@
       renderSchemaPanel();
     }
 
-    // ── Almacén Ardis (.STD) ───────────────────────────────────────────────
+    // ── Almacén de tableros Ardis (.STD) ───────────────────────────────────────────────
     let stdKeysCatalog = null;
+
+    let edgKeysCatalog = null;
 
     function isStdSelected() {
       return document.getElementById('j-file-format-std').checked && getDestinationMode() !== 'endpoint';
     }
+
+    function isEdgSelected() {
+      return document.getElementById('j-file-format-edg').checked && getDestinationMode() !== 'endpoint';
+    }
+
+    // STD o EDG: comparten bloque de nombre de almacén, mapeo por claves y exclusividad con CSV/JSON
+    function isArdisStoreSelected() { return isStdSelected() || isEdgSelected(); }
+
+    function storeExtension() { return isEdgSelected() ? 'EDG' : 'STD'; }
 
     // Mismas reglas que isValidWindowsFileName del servidor (el servidor sigue mandando)
     function validateStdStoreName(raw) {
       const value = String(raw || '');
       const ok = value.length > 0 && value.length <= 150 && !/[\\/:*?"<>|\x00-\x1f]/.test(value)
         && !/[. ]$/.test(value) && !/^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(\..*)?$/i.test(value);
-      return ok ? null : 'Indica el nombre del almacén (.STD): sin \\ / : * ? " < > |, sin punto ni espacio final y distinto de CON, PRN, AUX, NUL, COM1-9 o LPT1-9';
+      return ok ? null : `Indica el nombre del almacén (.${storeExtension()}): sin \\ / : * ? " < > |, sin punto ni espacio final y distinto de CON, PRN, AUX, NUL, COM1-9 o LPT1-9`;
     }
 
     function updateStdPathPreview() {
@@ -1025,7 +1042,7 @@
       const errorEl = document.getElementById('j-std-store-error');
       errorEl.textContent = error || '';
       errorEl.classList.toggle('hidden', !error);
-      document.getElementById('j-std-path-preview').textContent = `${dir || '<carpeta de salida>'}\\${name || '<nombre>'}.STD`;
+      document.getElementById('j-std-path-preview').textContent = `${dir || '<carpeta de salida>'}\\${name || '<nombre>'}.${storeExtension()}`;
     }
 
     // CSV/JSON y Almacén Ardis son excluyentes; con .STD no aplican delimitador ni retención
@@ -1033,6 +1050,21 @@
       const csv = document.getElementById('j-file-format-csv');
       const json = document.getElementById('j-file-format-json');
       if (document.getElementById('j-file-format-std').checked) {
+        document.getElementById('j-file-format-edg').checked = false;
+        csv.checked = false;
+        json.checked = false;
+      } else {
+        csv.checked = true;
+      }
+      toggleFileFormatBlocks();
+    }
+
+    // EDG es excluyente con CSV, JSON y STD
+    function onEdgFormatChange() {
+      const csv = document.getElementById('j-file-format-csv');
+      const json = document.getElementById('j-file-format-json');
+      if (document.getElementById('j-file-format-edg').checked) {
+        document.getElementById('j-file-format-std').checked = false;
         csv.checked = false;
         json.checked = false;
       } else {
@@ -1045,14 +1077,24 @@
       const csv = document.getElementById('j-file-format-csv');
       const json = document.getElementById('j-file-format-json');
       const stdBox = document.getElementById('j-file-format-std');
+      const edgBox = document.getElementById('j-file-format-edg');
       if ((csv.checked || json.checked) && stdBox.checked) stdBox.checked = false;
+      if ((csv.checked || json.checked) && edgBox.checked) edgBox.checked = false;
+      if (stdBox.checked && edgBox.checked) edgBox.checked = false;
       const std = stdBox.checked;
-      csv.disabled = std;
-      json.disabled = std;
+      const edg = edgBox.checked;
+      const store = std || edg;
+      csv.disabled = store;
+      json.disabled = store;
       document.getElementById('std-format-help').classList.toggle('hidden', !std);
-      document.getElementById('std-fields-block').classList.toggle('hidden', !std);
-      document.getElementById('csv-delimiter-block').classList.toggle('hidden', std);
-      document.getElementById('file-retention-block').classList.toggle('hidden', std);
+      document.getElementById('edg-format-help').classList.toggle('hidden', !edg);
+      document.getElementById('std-fields-block').classList.toggle('hidden', !store);
+      document.getElementById('std-header-block').classList.toggle('hidden', !std);
+      document.getElementById('j-std-store-help').innerHTML = edg
+        ? 'Es el nombre que verás en Ardis para el almacén de cantos. Se guarda como &lt;nombre&gt;.EDG en la carpeta de salida.'
+        : 'Es el nombre que verás en Ardis, Materias primas (F10). Se guarda como &lt;nombre&gt;.STD en la carpeta de salida.';
+      document.getElementById('csv-delimiter-block').classList.toggle('hidden', store);
+      document.getElementById('file-retention-block').classList.toggle('hidden', store);
       updateStdPathPreview();
       applyStdMappingMode();
     }
@@ -1063,34 +1105,48 @@
           const res = await API.get('/jobs/std-keys');
           stdKeysCatalog = res.data;
         } catch (err) {
-          alert(err.message || 'No se pudo cargar el catálogo de claves del almacén Ardis');
+          alert(err.message || 'No se pudo cargar el catálogo de claves del almacén de tableros Ardis (.STD)');
+        }
+      }
+      if (isEdgSelected() && !edgKeysCatalog) {
+        try {
+          const res = await API.get('/jobs/edg-keys');
+          edgKeysCatalog = res.data;
+        } catch (err) {
+          alert(err.message || 'No se pudo cargar el catálogo de claves del almacén de cantos Ardis');
         }
       }
       applyStdMappingMode();
     }
 
+    // Catálogo de claves activo según el formato (STD o EDG)
+    function activeKeysCatalog() { return isEdgSelected() ? edgKeysCatalog : stdKeysCatalog; }
+
     // Activa/desactiva las ayudas del mapeo según el formato elegido
     function applyStdMappingMode() {
-      const std = isStdSelected();
+      const std = isArdisStoreSelected();
+      const edg = isEdgSelected();
       document.getElementById('std-panel').classList.toggle('hidden', !std);
-      if (std && stdKeysCatalog) {
-        document.getElementById('std-key-options').innerHTML = stdKeysCatalog.recordKeys
+      document.getElementById('std-panel-title').textContent = edg ? 'Campos del almacén de cantos Ardis (.EDG)' : 'Campos del almacén de tableros Ardis (.STD)';
+      const catalog = activeKeysCatalog();
+      if (std && catalog && Array.isArray(catalog.recordKeys)) {
+        document.getElementById('std-key-options').innerHTML = catalog.recordKeys
           .map(k => `<option value="${k.key}">${k.key} — ${k.label}</option>`).join('');
-        document.getElementById('std-required-list').innerHTML = stdKeysCatalog.recordKeys
+        document.getElementById('std-required-list').innerHTML = catalog.recordKeys
           .filter(k => k.required).map(k => `<span class="std-req font-mono" data-key="${k.key}">${k.key}</span>`).join(', ');
       }
       mapEditor.setTargetList(std ? 'std-key-options' : 'api-schema-fields');
-      // Textos del paso 3: «clave del almacén» (.STD) frente a «campo API»
+      // Textos del paso 3: «clave del almacén» (.STD tableros / .EDG cantos) frente a «campo API»
       document.querySelectorAll('[data-std-text]').forEach(el => {
         if (el.dataset.apiText === undefined) el.dataset.apiText = el.textContent;
-        el.textContent = std ? el.dataset.stdText : el.dataset.apiText;
+        el.textContent = std ? (edg && el.dataset.edgText ? el.dataset.edgText : el.dataset.stdText) : el.dataset.apiText;
       });
       document.querySelectorAll('[data-std-html]').forEach(el => {
         if (el.dataset.apiHtml === undefined) el.dataset.apiHtml = el.innerHTML;
-        el.innerHTML = std ? el.dataset.stdHtml : el.dataset.apiHtml;
+        el.innerHTML = std ? (edg && el.dataset.edgHtml ? el.dataset.edgHtml : el.dataset.stdHtml) : el.dataset.apiHtml;
       });
       document.getElementById('example-schema-block').classList.toggle('hidden', std || getDestinationMode() !== 'file');
-      document.getElementById('json-preview-title').textContent = std ? 'Vista previa (.STD)' : 'Preview JSON';
+      document.getElementById('json-preview-title').textContent = std ? `Vista previa (.${storeExtension()})` : 'Preview JSON';
       refreshStdMappingHints();
       renderSchemaPanel();
       updateJsonPreview();
@@ -1099,8 +1155,9 @@
     // Errores por fila (clave no válida) y obligatorias que faltan (en rojo, sin bloquear el guardado)
     function refreshStdMappingHints() {
       mapEditor.applyStdHints({
-        std: isStdSelected(),
-        pattern: stdKeysCatalog ? new RegExp(stdKeysCatalog.keyPattern) : null,
+        std: isArdisStoreSelected(),
+        kind: isEdgSelected() ? 'edg' : 'std',
+        pattern: activeKeysCatalog() ? new RegExp(activeKeysCatalog().keyPattern) : null,
         requiredEl: document.getElementById('std-required-list'),
       });
     }
@@ -1140,7 +1197,7 @@
       const panel = document.getElementById('schema-panel');
       const container = document.getElementById('schema-fields');
 
-      if (isStdSelected() || !config || !config.payload_schema) {
+      if (isArdisStoreSelected() || !config || !config.payload_schema) {
         panel.classList.add('hidden');
         return;
       }
@@ -1216,11 +1273,11 @@
         if (mode !== 'file' && !document.getElementById('j-item-type').value) { alert('Selecciona el tipo de ítem (ArdisApp) en el paso 1: es obligatorio cuando el destino incluye endpoint'); return false; }
         if (mode !== 'endpoint') {
           if (!document.getElementById('j-output-dir').value.trim()) { alert('Ingresa la carpeta destino para el archivo'); return false; }
-          if (isStdSelected()) {
+          if (isArdisStoreSelected()) {
             const storeError = validateStdStoreName(document.getElementById('j-std-store-name').value);
             if (storeError) { alert(storeError); return false; }
           } else if (!document.getElementById('j-file-format-csv').checked && !document.getElementById('j-file-format-json').checked) {
-            alert('Selecciona al menos un formato de archivo (CSV, JSON o Almacén Ardis)'); return false;
+            alert('Selecciona al menos un formato de archivo (CSV, JSON, almacén de tableros .STD o almacén de cantos .EDG)'); return false;
           }
         }
       }
@@ -1243,7 +1300,7 @@
     const mapEditor = MappingEditor.create({
       tbody: document.getElementById('map-rows'),
       getSourceFields: () => sqlFields,
-      getTargetListId: () => (isStdSelected() ? 'std-key-options' : 'api-schema-fields'),
+      getTargetListId: () => (isArdisStoreSelected() ? 'std-key-options' : 'api-schema-fields'),
       onChange: () => updateJsonPreview(),
       onTargetChange: () => { renderSchemaPanel(); refreshStdMappingHints(); },
       onRowRemoved: () => renderSchemaPanel(),
@@ -1255,7 +1312,7 @@
 
     function updateJsonPreview() {
       const maps = getMapRows();
-      if (isStdSelected()) { renderStdPreview(maps); return; }
+      if (isArdisStoreSelected()) { renderStdPreview(maps); return; }
       const preview = {};
       maps.forEach(m => {
         const keys = m.api_field.split('.');
@@ -1273,20 +1330,22 @@
     }
 
     // Vista previa .STD: una línea CLAVE=<origen> por fila; NOLIMIT y AANT por defecto si no están mapeadas
+    // Con .EDG: ID sí se escribe y el valor por defecto es SUPPL=50 (EdgeIndexID lo genera Ardis)
     function renderStdPreview(maps) {
+      const edg = isEdgSelected();
       const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
       const keys = new Set();
       const lines = [];
       maps.forEach(m => {
         const key = String(m.api_field || '').trim();
-        if (!key || key.toUpperCase() === 'ID') return;
+        if (!key || (!edg && key.toUpperCase() === 'ID')) return;
         keys.add(key.toUpperCase());
         const origin = m.source_type === 'static' ? (m.default_value || '')
           : m.source_type === 'expression' ? `expr: ${m.expression || '...'}`
           : `<${m.sql_field}>`;
         lines.push(esc(`${key}=${origin}`));
       });
-      [['NOLIMIT', '1'], ['AANT', '0']].forEach(([k, v]) => {
+      (edg ? [['SUPPL', '50']] : [['NOLIMIT', '1'], ['AANT', '0']]).forEach(([k, v]) => {
         if (!keys.has(k)) lines.push(`<span class="text-slate-500">${k}=${v}</span>`);
       });
       document.getElementById('json-preview-text').innerHTML = lines.join('\n');
@@ -1516,6 +1575,7 @@
           fileFormatCsv: document.getElementById('j-file-format-csv').checked,
           fileFormatJson: document.getElementById('j-file-format-json').checked,
           fileFormatStd: document.getElementById('j-file-format-std').checked,
+          fileFormatEdg: document.getElementById('j-file-format-edg').checked,
           stdStoreName: document.getElementById('j-std-store-name').value,
           stdRest: document.getElementById('j-std-rest').value,
           stdAlgmach: document.getElementById('j-std-algmach').value,
@@ -1598,6 +1658,7 @@
       document.getElementById('j-file-format-csv').checked = f.fileFormatCsv !== false;
       document.getElementById('j-file-format-json').checked = Boolean(f.fileFormatJson);
       document.getElementById('j-file-format-std').checked = Boolean(f.fileFormatStd);
+      document.getElementById('j-file-format-edg').checked = Boolean(f.fileFormatEdg);
       document.getElementById('j-std-store-name').value = f.stdStoreName || '';
       document.getElementById('j-std-rest').value = f.stdRest || '';
       document.getElementById('j-std-algmach').value = f.stdAlgmach || '';
@@ -1727,7 +1788,8 @@
       const opMode = document.getElementById('j-op-mode').value;
       const destinationMode = getDestinationMode();
       const useStd = isStdSelected();
-      const fileFormats = useStd ? 'ardis_std' : [
+      const useEdg = isEdgSelected();
+      const fileFormats = useStd ? 'ardis_std' : useEdg ? 'ardis_edg' : [
         document.getElementById('j-file-format-csv').checked ? 'csv' : null,
         document.getElementById('j-file-format-json').checked ? 'json' : null,
       ].filter(Boolean).join(',');
@@ -1756,7 +1818,7 @@
         batch_concurrency: parseInt(document.getElementById('j-batch-concurrency').value, 10) || 2,
         destination_mode: destinationMode,
         file_formats: fileFormats || null,
-        std_store_name: useStd ? document.getElementById('j-std-store-name').value.trim() : null,
+        std_store_name: (useStd || useEdg) ? document.getElementById('j-std-store-name').value.trim() : null,
         std_header: useStd && Object.keys(stdHeader).length ? stdHeader : null,
         output_dir: document.getElementById('j-output-dir').value.trim() || null,
         output_credential_id: getOutputCredentialId(),
@@ -1787,7 +1849,7 @@
     }
 
     // ── Plantillas de mapeo: guardar, aplicar, importar y exportar ──────
-    function currentTargetKind() { return isStdSelected() ? 'ardis_std' : 'api'; }
+    function currentTargetKind() { return isStdSelected() ? 'ardis_std' : isEdgSelected() ? 'ardis_edg' : 'api'; }
 
     function showMappingOrigin(origin) {
       const note = document.getElementById('mapping-origin-note');
@@ -1845,7 +1907,7 @@
       fieldMaps = (template.fields || []).map(MappingEditor.fromBackend);
       renderMapRows();
       if (template.filter_expression) setFilterData(true, template.filter_expression, null);
-      if (isStdSelected()) loadStdKeys();
+      if (isArdisStoreSelected()) loadStdKeys();
     }
 
     async function openApplyTemplate() {

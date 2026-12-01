@@ -39,9 +39,10 @@
         </div>
         <div>
           <label class="block text-xs font-medium text-slate-400 mb-1" for="t-kind">Destino</label>
-          <select id="t-kind" class="inp" title="API: cada fila sale como un objeto JSON. Ardis .STD: cada fila es un registro del almacén de Ardis">
+          <select id="t-kind" class="inp" title="API: cada fila sale como un objeto JSON. Ardis .STD: cada fila es un registro del almacén de Ardis. Ardis .EDG: cada fila es un canto del almacén de cantos de Ardis">
             <option value="api">API (objetos JSON)</option>
-            <option value="ardis_std">Almacén Ardis (.STD)</option>
+            <option value="ardis_std">Almacén de tableros Ardis (.STD)</option>
+            <option value="ardis_edg">EDG (almacén de cantos Ardis)</option>
           </select>
         </div>
         <div>
@@ -106,7 +107,7 @@
       <h2 class="font-medium text-white mb-3">Mapeo de campos</h2>
       <datalist id="std-key-options"></datalist>
       <div id="std-panel" class="hidden mb-5 bg-base rounded-lg border border-white/5 p-4 space-y-2">
-        <p class="text-xs font-medium text-slate-300">Campos del almacén Ardis (.STD)</p>
+        <p id="std-panel-title" class="text-xs font-medium text-slate-300">Campos del almacén Ardis (.STD)</p>
         <p class="text-xs text-slate-400">Obligatorias: <span id="std-required-list"></span></p>
         <ul class="text-xs text-slate-500 list-disc pl-5 space-y-0.5">
           <li>Si no se mapean: NOLIMIT=1 (ilimitado) y AANT=0.</li>
@@ -179,6 +180,7 @@
     let detectedFields = [];               // [{ name, sampleValues }]
     let uploaded = null;                   // { fileName, contentBase64 } del fichero subido desde el navegador
     let stdKeysCatalog = null;
+    let edgKeysCatalog = null;
 
     const mapEditor = MappingEditor.create({
       tbody: $('map-rows'),
@@ -191,29 +193,38 @@
       onTargetChange: () => refreshStdHints(),
     });
 
-    function isStd() { return $('t-kind').value === 'ardis_std'; }
+    // «std» = destino de almacén Ardis (STD o EDG): comparten panel y editor de claves
+    function isEdg() { return $('t-kind').value === 'ardis_edg'; }
+    function isStd() { return $('t-kind').value === 'ardis_std' || isEdg(); }
+    function activeCatalog() { return isEdg() ? edgKeysCatalog : stdKeysCatalog; }
 
     function refreshStdHints() {
+      const catalog = activeCatalog();
       mapEditor.applyStdHints({
         std: isStd(),
-        pattern: stdKeysCatalog ? new RegExp(stdKeysCatalog.keyPattern) : null,
+        kind: isEdg() ? 'edg' : 'std',
+        pattern: catalog ? new RegExp(catalog.keyPattern) : null,
         requiredEl: $('std-required-list'),
       });
     }
 
     async function applyKind() {
       const std = isStd();
+      const edg = isEdg();
       $('std-panel').classList.toggle('hidden', !std);
-      if (std && !stdKeysCatalog) {
+      $('std-panel-title').textContent = edg ? 'Campos del almacén de cantos Ardis (.EDG)' : 'Campos del almacén Ardis (.STD)';
+      if (std && !activeCatalog()) {
         try {
-          stdKeysCatalog = (await API.get('/jobs/std-keys')).data;
+          const data = (await API.get(edg ? '/jobs/edg-keys' : '/jobs/std-keys')).data;
+          if (edg) edgKeysCatalog = data; else stdKeysCatalog = data;
         } catch (err) {
           UI.toast('No se pudo cargar el catálogo de claves del almacén Ardis: ' + err.message, 'error');
         }
       }
-      if (std && stdKeysCatalog) {
-        $('std-key-options').innerHTML = stdKeysCatalog.recordKeys.map((k) => `<option value="${esc(k.key)}">${esc(k.key)} — ${esc(k.label)}</option>`).join('');
-        $('std-required-list').innerHTML = stdKeysCatalog.recordKeys.filter((k) => k.required)
+      const catalog = activeCatalog();
+      if (std && catalog) {
+        $('std-key-options').innerHTML = catalog.recordKeys.map((k) => `<option value="${esc(k.key)}">${esc(k.key)} — ${esc(k.label)}</option>`).join('');
+        $('std-required-list').innerHTML = catalog.recordKeys.filter((k) => k.required)
           .map((k) => `<span class="std-req font-mono" data-key="${esc(k.key)}">${esc(k.key)}</span>`).join(', ');
       }
       mapEditor.setTargetList(std ? 'std-key-options' : '');
@@ -350,7 +361,7 @@
           html += `<p class="text-xs font-medium text-slate-300 mb-1">Filas descartadas (primeras ${discarded.length})</p><ul class="list-disc pl-5 text-xs text-amber-300 space-y-0.5 mb-4">${discarded.map((d) => `<li>Fila ${esc(d.row)}: ${esc(d.reason)}</li>`).join('')}</ul>`;
         }
         if (res.stdPreview) {
-          html += `<p class="text-xs font-medium text-slate-300 mb-1">Texto .STD que se escribiría</p><pre class="bg-base border border-white/10 rounded-lg p-3 text-xs font-mono text-slate-300 overflow-x-auto">${esc(res.stdPreview)}</pre>`;
+          html += `<p class="text-xs font-medium text-slate-300 mb-1">Texto .${isEdg() ? 'EDG' : 'STD'} que se escribiría</p><pre class="bg-base border border-white/10 rounded-lg p-3 text-xs font-mono text-slate-300 overflow-x-auto">${esc(res.stdPreview)}</pre>`;
         }
         $('preview').innerHTML = html;
       } catch (err) {

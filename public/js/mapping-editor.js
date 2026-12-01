@@ -114,7 +114,10 @@
     const targetHeaderEl = options.targetHeaderEl || null; // <th> de la columna destino (cambia en modo .STD)
     const apiHeaderText = targetHeaderEl ? targetHeaderEl.textContent : '';
     let stdMode = false;
+    let edgMode = false; // con stdMode activo: destino .EDG (almacén de cantos) en vez de .STD
 
+    const TARGET_HELP_EDG = 'Clave del almacén de cantos .EDG (p. ej. <span class="font-mono">EdgeThick</span>). Elige una de la lista o escribe una clave válida. <span class="font-mono">EdgeIndexID</span> no se escribe: lo genera Ardis.';
+    const PLACEHOLDER_EDG = 'clave EDG (p. ej. EdgeThick)';
     const TARGET_HELP_API = 'Nombre del campo en el JSON de salida. Usa <span class="font-mono">.</span> para anidado: <span class="font-mono">datos.color</span>.';
     const TARGET_HELP_STD = 'Clave del almacén .STD (p. ej. <span class="font-mono">MATERIAAL</span>). Elige una de la lista o escribe una clave válida.';
     const PLACEHOLDER_API = 'campo o padre.hijo';
@@ -210,9 +213,9 @@
 
       row.innerHTML = `
         <td class="py-2 px-2" style="min-width:140px">
-          <input type="text" class="inp map-api" placeholder="${stdMode ? PLACEHOLDER_STD : PLACEHOLDER_API}" list="${esc(listId)}" value="${esc(prefilledTarget || (data && data.api) || '')}">
+          <input type="text" class="inp map-api" placeholder="${stdMode ? (edgMode ? PLACEHOLDER_EDG : PLACEHOLDER_STD) : PLACEHOLDER_API}" list="${esc(listId)}" value="${esc(prefilledTarget || (data && data.api) || '')}">
           <p class="map-std-error hidden text-xs text-red-400 mt-1"></p>
-          <p class="map-target-help text-xs text-slate-600 mt-1">${stdMode ? TARGET_HELP_STD : TARGET_HELP_API}</p>
+          <p class="map-target-help text-xs text-slate-600 mt-1">${stdMode ? (edgMode ? TARGET_HELP_EDG : TARGET_HELP_STD) : TARGET_HELP_API}</p>
         </td>
         <td class="py-2 px-2" style="min-width:90px">
           <div class="flex gap-1 flex-wrap">
@@ -372,14 +375,17 @@
     }
 
     /** Cabecera, ayuda y placeholder de la columna destino: «Clave STD» en modo .STD, texto API en otro caso. */
-    function applyTargetWording(std) {
+    function applyTargetWording(std, edg) {
       stdMode = std;
-      if (targetHeaderEl) targetHeaderEl.textContent = std ? 'Clave STD' : apiHeaderText;
+      edgMode = Boolean(std && edg);
+      const placeholder = !std ? PLACEHOLDER_API : edgMode ? PLACEHOLDER_EDG : PLACEHOLDER_STD;
+      const helpHtml = !std ? TARGET_HELP_API : edgMode ? TARGET_HELP_EDG : TARGET_HELP_STD;
+      if (targetHeaderEl) targetHeaderEl.textContent = !std ? apiHeaderText : edgMode ? 'Clave EDG' : 'Clave STD';
       tbody.querySelectorAll('tr').forEach((r) => {
         const input = r.querySelector('.map-api');
         const help = r.querySelector('.map-target-help');
-        if (input) input.placeholder = std ? PLACEHOLDER_STD : PLACEHOLDER_API;
-        if (help) help.innerHTML = std ? TARGET_HELP_STD : TARGET_HELP_API;
+        if (input) input.placeholder = placeholder;
+        if (help) help.innerHTML = helpHtml;
       });
     }
 
@@ -387,8 +393,8 @@
      * Marca las claves destino no válidas por fila y pinta las obligatorias que faltan.
      * `std`: si el destino es .STD; `pattern`: RegExp de claves; `requiredEl`: contenedor con `.std-req[data-key]`.
      */
-    function applyStdHints({ std, pattern, requiredEl }) {
-      applyTargetWording(Boolean(std));
+    function applyStdHints({ std, kind, pattern, requiredEl }) {
+      applyTargetWording(Boolean(std), kind === 'edg');
       const mapped = new Set();
       tbody.querySelectorAll('tr').forEach((r) => {
         const input = r.querySelector('.map-api');
