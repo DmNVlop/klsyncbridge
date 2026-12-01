@@ -80,7 +80,7 @@ async function previewMapping({ fields, filterExpression = null, targetKind, sam
   const { buffer, fileName } = await loadInput(sample, deps);
   const { reader, options } = pickReader(sample, fileName);
   const records = reader.readAll({ buffer, options });
-  const { items, filteredOut } = runPipeline({ records, filterExpression, fields });
+  const { items, filteredOut } = runPipeline({ records, filterExpression, fields, strictFilter: true });
 
   const result = { items: items.slice(0, PREVIEW_ITEMS).map((i) => i.payload), discarded: [], filteredOut, total: records.length };
   if (targetKind === 'ardis_std') {

@@ -149,9 +149,16 @@ async function run(ctx, item) {
   const { records, failure } = await readRecords(ctx, item);
   if (failure) return failure;
 
-  const { items, filteredOut } = runPipeline({
-    records, filterExpression: template.filter_expression, fields: template.fields, logMeta: { template: template.name },
-  });
+  let pipeline;
+  try {
+    pipeline = runPipeline({
+      records, filterExpression: template.filter_expression, fields: template.fields, logMeta: { template: template.name }, strictFilter: true,
+    });
+  } catch (err) {
+    if (err.code !== 'FILTER_EXPRESSION_ERROR') throw err;
+    return { outcome: O.INVALID, result: { read: records.length, written: 0, message: err.message } };
+  }
+  const { items, filteredOut } = pipeline;
   if (items.length === 0) {
     return { outcome: O.INVALID, result: { read: records.length, written: 0, discarded: filteredOut, message: 'El fichero no tiene filas válidas: no se escribe nada' } };
   }

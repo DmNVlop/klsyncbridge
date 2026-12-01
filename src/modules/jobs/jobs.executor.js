@@ -189,6 +189,7 @@ async function executeJob(jobId) {
         filterExpression: job.row_filter_enabled ? job.row_filter_expression : null,
         fields: fieldMaps,
         logMeta: { job_id: jobId },
+        strictFilter: true,
       });
       await runFileOutput(items);
     }

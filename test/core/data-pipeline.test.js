@@ -51,3 +51,17 @@ test('runPipeline: filtra y mapea todas las filas', () => {
   assert.equal(items[1].record.COD, 'C');
   assert.equal(filteredOut, 1);
 });
+
+test('filtro con variable inexistente: por defecto la fila pasa; en modo estricto lanza FILTER_EXPRESSION_ERROR', () => {
+  const { matchesFilter, runPipeline } = require('../../src/core/data-pipeline');
+  // Caso real: Familia="Tableros" no es "cantos" ⇒ evalúa U_seifamilia, que no existe (la columna es u_seifamilia)
+  const expr = 'Familia === "cantos" || U_seifamilia === "109"';
+  const tablero = { Familia: 'Tableros', u_seifamilia: '101' };
+  assert.equal(matchesFilter(tablero, expr), true);
+  assert.throws(() => matchesFilter(tablero, expr, {}, { strict: true }), (e) => e.code === 'FILTER_EXPRESSION_ERROR' && e.statusCode === 400);
+  assert.throws(() => runPipeline({ records: [tablero], filterExpression: expr, fields: [], strictFilter: true }), /FILTER_EXPRESSION_ERROR|filtro de filas/);
+  // Un filtro correcto sigue excluyendo en modo estricto
+  const ok = 'Familia === "cantos" || u_seifamilia === "109"';
+  assert.equal(matchesFilter(tablero, ok, {}, { strict: true }), false);
+  assert.equal(matchesFilter({ Familia: 'cantos', u_seifamilia: '1' }, ok, {}, { strict: true }), true);
+});

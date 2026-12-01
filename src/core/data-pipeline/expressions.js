@@ -19,14 +19,23 @@ function evaluateExpression(expression, record) {
   }
 }
 
-/** Filtro de filas. Sin expresión ⇒ pasa. Error al evaluar ⇒ pasa (comportamiento histórico de los jobs). */
-function matchesFilter(record, filterExpression, logMeta = {}) {
+/**
+ * Filtro de filas. Sin expresión ⇒ pasa.
+ * Error al evaluar: por defecto la fila pasa (comportamiento histórico de los jobs a API).
+ * Con `strict: true` (salidas de almacén completo) se lanza FILTER_EXPRESSION_ERROR: un filtro roto
+ * no debe dejar pasar filas que el usuario quería excluir (p. ej. tableros en el almacén de cantos).
+ */
+function matchesFilter(record, filterExpression, logMeta = {}, { strict = false } = {}) {
   if (!filterExpression) return true;
   try {
     return compile(`return !!(${filterExpression});`, record);
   } catch (err) {
     logger.warn('Error evaluando row_filter_expression', { ...logMeta, expression: filterExpression, error: err.message });
-    return true;
+    if (!strict) return true;
+    const error = new Error(`El filtro de filas falla al evaluarse (${err.message}). Revisa los nombres de columna: distinguen mayúsculas y minúsculas.`);
+    error.code = 'FILTER_EXPRESSION_ERROR';
+    error.statusCode = 400;
+    throw error;
   }
 }
 
