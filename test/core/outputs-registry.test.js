@@ -24,3 +24,11 @@ test('findByFormats: ardis_std ⇒ salida de conjunto completo; mezclado con csv
   assert.equal(out.fullSet, true);
   assert.throws(() => outputs.findByFormats('csv,ardis_std'), /no se pueden combinar/);
 });
+
+test('findByFormats: ardis_edg ⇒ salida de conjunto completo; mezclado con csv o std ⇒ error', () => {
+  const out = outputs.findByFormats('ardis_edg');
+  assert.equal(out.type, 'ardis_edg');
+  assert.equal(out.fullSet, true);
+  assert.throws(() => outputs.findByFormats('csv,ardis_edg'), /no se pueden combinar/);
+  assert.throws(() => outputs.findByFormats('ardis_std,ardis_edg'), /no se pueden combinar/);
+});

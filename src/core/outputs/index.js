@@ -24,10 +24,11 @@
 const { AppError } = require('../../utils/errors');
 const fileOutput = require('./file.output');
 const ardisStdOutput = require('./ardis-std/ardis-std.output');
+const ardisEdgOutput = require('./ardis-edg/ardis-edg.output');
 const endpointOutput = require('./endpoint.output');
 
 // Alta de una salida nueva = añadirla aquí. Ningún llamador tiene un if por formato.
-const OUTPUTS = [fileOutput, ardisStdOutput, endpointOutput];
+const OUTPUTS = [fileOutput, ardisStdOutput, ardisEdgOutput, endpointOutput];
 
 function parseFormats(fileFormats) {
   const list = String(fileFormats || '').split(',').map(f => f.trim().toLowerCase()).filter(Boolean);

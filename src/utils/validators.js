@@ -147,6 +147,12 @@ function stdConfigIssues(job) {
       issues.push({ path: 'std_store_name', message: 'Indica el nombre del almacén (.STD): sin \\ / : * ? " < > |, sin punto ni espacio final y distinto de CON, PRN, AUX, NUL, COM1-9 o LPT1-9' });
     }
   }
+  if (formats.includes(FILE_FORMATS.ARDIS_EDG)) {
+    if (formats.length > 1) issues.push({ path: 'file_formats', message: 'El almacén de cantos Ardis (.EDG) no se combina con CSV, JSON ni STD en el mismo job' });
+    if (job.destination_mode !== DESTINATION_MODES.ENDPOINT && !isValidWindowsFileName(job.std_store_name)) {
+      issues.push({ path: 'std_store_name', message: 'Indica el nombre del almacén de cantos (.EDG): sin \ / : * ? " < > |, sin punto ni espacio final y distinto de CON, PRN, AUX, NUL, COM1-9 o LPT1-9' });
+    }
+  }
   return issues;
 }
 

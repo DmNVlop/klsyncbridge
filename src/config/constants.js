@@ -53,6 +53,7 @@ const FILE_FORMATS = {
   CSV: 'csv',
   JSON: 'json',
   ARDIS_STD: 'ardis_std',
+  ARDIS_EDG: 'ardis_edg',
 };
 
 const FILE_RETENTION = {
