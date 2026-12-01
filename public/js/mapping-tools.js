@@ -195,8 +195,43 @@
     return res;
   }
 
+  const FILTER_RESERVED = new Set(['true', 'false', 'null', 'undefined', 'NaN', 'Infinity', 'typeof', 'in', 'of',
+    'new', 'void', 'instanceof', 'String', 'Number', 'Boolean', 'Math', 'Date', 'Array', 'Object', 'JSON',
+    'parseInt', 'parseFloat', 'isNaN', 'isFinite', 'RegExp']);
+
+  /** Identificadores del filtro que no son columnas del origen (distinguen mayúsculas); sugiere la columna equivalente. */
+  function filterColumnIssues(expression, columns) {
+    const known = (columns || []).filter(Boolean);
+    if (!expression || !known.length) return [];
+    const bare = String(expression).replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`/g, '""');
+    const lowerMap = new Map(known.map((c) => [c.toLowerCase(), c]));
+    const issues = [];
+    const seen = new Set();
+    for (const m of bare.matchAll(/(?<![\w$.])[A-Za-z_$][\w$]*/g)) {
+      const name = m[0];
+      if (seen.has(name) || FILTER_RESERVED.has(name) || known.includes(name)) continue;
+      seen.add(name);
+      issues.push({ name, suggestion: lowerMap.get(name.toLowerCase()) || null });
+    }
+    return issues;
+  }
+
+  /** Pinta (o limpia) el aviso de columnas desconocidas del filtro en un contenedor. No bloquea el guardado. */
+  function showFilterColumnWarning(container, expression, columns) {
+    if (!container) return;
+    const issues = filterColumnIssues(expression, columns);
+    container.innerHTML = '';
+    container.classList.toggle('hidden', issues.length === 0);
+    if (!issues.length) return;
+    const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    container.innerHTML = '<strong>Revisa el filtro:</strong> ' + issues.map((i) => i.suggestion
+      ? `<span class="font-mono">${esc(i.name)}</span> no existe, ¿quisiste decir <span class="font-mono">${esc(i.suggestion)}</span>?`
+      : `<span class="font-mono">${esc(i.name)}</span> no es una columna del origen`).join(' · ')
+      + '. Los nombres distinguen mayúsculas y minúsculas; con un nombre erróneo, el job falla al ejecutarse.';
+  }
+
   window.MappingTools = {
     modal, issuesHtml, issuesOf, showIssues, copyText, downloadJson, downloadBlob, safeFileName,
-    buildDoc, importJsonDialog, fetchRaw, BTN_PRIMARY, BTN_GHOST,
+    buildDoc, importJsonDialog, fetchRaw, filterColumnIssues, showFilterColumnWarning, BTN_PRIMARY, BTN_GHOST,
   };
 })();

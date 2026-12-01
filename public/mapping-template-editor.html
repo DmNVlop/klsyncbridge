@@ -133,7 +133,8 @@
 
       <div class="mt-6">
         <label class="block text-xs font-medium text-slate-400 mb-1" for="t-filter">Filtro de filas (opcional)</label>
-        <textarea id="t-filter" rows="2" class="inp font-mono text-xs" placeholder='ESTADO == "ACTIVO" && STOCK > 0'></textarea>
+        <textarea id="t-filter" rows="2" class="inp font-mono text-xs" placeholder='ESTADO == "ACTIVO" && STOCK > 0' oninput="refreshFilterWarning()"></textarea>
+        <div id="t-filter-warning" class="hidden mt-1 text-xs rounded px-2 py-1.5" style="background:rgba(245,158,11,.12);color:#fbbf24"></div>
         <p class="text-xs text-slate-500 mt-1">Expresión que debe cumplir una fila para procesarse; las que no la cumplan se omiten. Los campos del origen se usan por su nombre exacto.</p>
       </div>
     </section>
@@ -194,6 +195,10 @@
     });
 
     // «std» = destino de almacén Ardis (STD o EDG): comparten panel y editor de claves
+    function refreshFilterWarning() {
+      MappingTools.showFilterColumnWarning($('t-filter-warning'), $('t-filter').value, detectedFields.map((f) => f.name));
+    }
+
     function isEdg() { return $('t-kind').value === 'ardis_edg'; }
     function isStd() { return $('t-kind').value === 'ardis_std' || isEdg(); }
     function activeCatalog() { return isEdg() ? edgKeysCatalog : stdKeysCatalog; }
@@ -317,6 +322,7 @@
         detectedFields = res.fields || [];
         renderDetected();
         mapEditor.refreshSources();
+      refreshFilterWarning();
         const sheets = res.sheets && res.sheets.length ? ` Hojas: ${res.sheets.join(', ')}.` : '';
         $('detect-status').textContent = `Formato ${res.format}: ${detectedFields.length} campos, ${res.rows ? res.rows.length : 0} filas de ejemplo.${sheets}`;
       } catch (err) {
@@ -415,6 +421,7 @@
       await applyKind();
       mapEditor.setRows((template.fields || []).map(MappingEditor.fromBackend));
       mapEditor.refreshSources();
+      refreshFilterWarning();
       refreshStdHints();
     }
 

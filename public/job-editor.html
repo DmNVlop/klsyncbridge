@@ -752,6 +752,7 @@
             <textarea id="j-filter-expression" class="inp font-mono text-xs w-full" rows="3"
               placeholder="ESPESOR > 4 || CATEGORIA == &quot;Sheet&quot;"
               oninput="syncFilterPreview();updateJsonPreview();"></textarea>
+            <div id="filter-col-warning" class="hidden mt-2 text-xs rounded px-2 py-1.5" style="background:rgba(245,158,11,.12);color:#fbbf24"></div>
             <div class="mt-2 space-y-1.5">
               <p class="text-xs text-slate-500">Operadores: <span class="font-mono">&gt; &lt; &gt;= &lt;= == != && || !</span></p>
               <p class="text-xs text-slate-600">Anidamientos: <span class="font-mono">(ESPESOR >= 18 && TIPO == "MDF") || ACTIVO == 0</span></p>
@@ -1469,6 +1470,7 @@
       const expr = document.getElementById('j-filter-expression').value.trim();
       const badge = document.getElementById('filter-active-badge');
       badge.classList.toggle('hidden', !(enabled && expr));
+      if (window.MappingTools) MappingTools.showFilterColumnWarning(document.getElementById('filter-col-warning'), enabled ? expr : '', sqlFields.map(f => f.name));
       document.getElementById('filter-vars').textContent = sqlFields.map(f=>f.name).join(', ') || '(carga la tabla en el paso 1)';
     }
 
