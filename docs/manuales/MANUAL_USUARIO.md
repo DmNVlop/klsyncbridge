@@ -325,6 +325,36 @@ Verificar que es la URL correcta antes de avanzar.
 
 ---
 
+### 6.2.1 Salida a almacén de tableros Ardis (.STD)
+
+Un Job puede escribir el **almacén de tableros de Ardis** (fichero `.STD`, el de Materias primas, F10). Se activa en el editor de Jobs con el checkbox **«Almacén de tableros Ardis (.STD)»**. Es excluyente con CSV, JSON y EDG: solo puede estar marcada una salida de fichero.
+
+- **Nombre del almacén**: es el nombre que verás en Ardis. El fichero se guarda como `<nombre>.STD` en la carpeta de salida (local o UNC; si la carpeta de red exige usuario, usa una credencial de red configurada en KLSyncBridge, nunca la contraseña en el Job).
+- **Cabecera `[ISTDALG]`**: `DATUM` (fecha, DDMMYY) se pone sola; `REST` (almacén de retales asociado) y `ALGMACH` (máquina por defecto) se rellenan en el editor.
+- **Claves obligatorias** (columna «Campo API» del mapeo = clave STD): `MATERIAAL` (material), `LENGTE` (largo), `BREEDTE` (ancho) y `DIKTE` (espesor).
+- **Valores por defecto**: `NOLIMIT` = 1 (ilimitado) y `AANT` = 0 (cantidad), salvo que los mapees tú.
+- **Claves opcionales**: veta (`RICHTING`), precio (`PRIJS`), referencia ERP (`REFER`), observaciones (`BEM`), saneados y retales mínimos, máquina, ubicación (`LOCID`) y campos extra `EXT01`–`EXT07`. El catálogo completo está en `GET /api/jobs/std-keys`.
+- **`ID` no se escribe**: lo genera Ardis. Si se mapea, se ignora.
+- **Filtro recomendado**: filtra en «Filtro de filas» solo los tableros, para que el almacén no incluya otros artículos del ERP.
+- **Descartes y escritura**: los registros sin las claves obligatorias o con valores numéricos no válidos se descartan con aviso en el log. Si no queda ningún registro válido, **el almacén existente no se toca**. El fichero se reescribe solo si su contenido ha cambiado.
+- **Formato**: UTF-8 con BOM y saltos CRLF; cada registro `[ISTD-n]` va seguido de su `[ISTD$FORM-n]`.
+
+### 6.2.2 Salida a almacén de cantos Ardis (.EDG)
+
+Además de enviar datos por API, un Job puede escribir un **almacén de cantos de Ardis** (fichero `.EDG`). Se activa en el editor de Jobs con el checkbox **«Almacén de cantos Ardis (.EDG)»**. Es excluyente con CSV, JSON y STD (almacén de tableros): solo puede estar marcada una salida de fichero.
+
+- **Nombre del almacén**: el nombre de almacén configurado en el Job (el mismo campo que usa el STD).
+- **Claves obligatorias** (en el mapeo, columna «Campo API» con el nombre de la clave EDG):
+  - `ID`: clave por la que Ardis busca el canto.
+  - `EdgeThick`: grosor del canto, mayor que 0.
+- **Claves opcionales**: `DESCR`, `SUPPL` (por defecto 50), `PRIJS`, `CORR`, `EdgeMinHeight`, `EdgeMaxHeight`, `EdgeExt01`, `EdgeExt02`, `EdgeColor`, `EdgeDrawing`. La lista de claves se puede consultar en `GET /api/jobs/edg-keys`.
+- **`EdgeIndexID` no se escribe**: lo genera Ardis. Si se mapea, se ignora.
+- **Filtro recomendado**: filtrar por familia de cantos en el paso «Filtro de filas», para que el almacén contenga solo cantos y no otros artículos del ERP.
+- **Descartes y avisos**: cada registro sin `ID` o con `EdgeThick` no válido (no numérico o menor o igual que 0) se descarta y se avisa en el log de la ejecución. Si no queda ningún registro válido, **el almacén existente no se toca**.
+- **Escritura**: el fichero se reescribe solo si su contenido ha cambiado. Si la escritura falla, la ejecución queda como error reintentable (`EDG_WRITE_FAILED`).
+
+---
+
 ### 6.3 Mapeo de campos
 
 Este es el paso más importante: define cómo se transforma cada columna de SQL Server en un campo del JSON que se enviará a la API.
