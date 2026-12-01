@@ -6,6 +6,7 @@ const { resolveConfiguredPath } = require('../../core/files/paths');
 const { findReader } = require('../../core/readers');
 const { runPipeline } = require('../../core/data-pipeline');
 const { buildStdContent } = require('../../core/outputs/ardis-std/std-content');
+const { buildEdgContent } = require('../../core/outputs/ardis-edg/edg-content');
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
 const SAMPLE_ROWS = 10;
@@ -88,6 +89,13 @@ async function previewMapping({ fields, filterExpression = null, targetKind, sam
     result.discardedCount = std.discarded.length;
     result.written = std.written;
     result.stdPreview = std.content.replace(/^﻿/, '').split(/\r\n/).slice(0, STD_PREVIEW_LINES).join('\n');
+  }
+  if (targetKind === 'ardis_edg') {
+    const edg = buildEdgContent({ records: items.map((i) => i.payload) });
+    result.discarded = edg.discarded.slice(0, PREVIEW_DISCARDED).map((d) => ({ row: d.row, reason: d.reason }));
+    result.discardedCount = edg.discarded.length;
+    result.written = edg.written;
+    result.stdPreview = edg.content.replace(/^\uFEFF/, '').split(/\r?\n/).slice(0, STD_PREVIEW_LINES).join('\n');
   }
   return result;
 }

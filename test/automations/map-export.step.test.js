@@ -196,3 +196,31 @@ test('validación de configuración', () => {
   assert.equal(steps.parseConfig('map_export', baseConfig).hasHeader, true);
   assert.equal(steps.parseConfig('map_export', baseConfig).readerFormat, 'auto');
 });
+
+test('ardis_edg: la salida recibe storeName de edgStoreName y outputDir', async (t) => {
+  const calls = [];
+  fakeOutput(t, 'ardis_edg', okWrite(calls));
+  const edgFields = [
+    { api_field: 'ID', source_type: 'field', sql_field: 'CODIGO' },
+    { api_field: 'EdgeThick', source_type: 'field', sql_field: 'ESPESOR' },
+  ];
+  const template = makeTemplate({ target_kind: 'ardis_edg', fields: edgFields });
+  const ctx = makeCtx(template, { config: { outputType: 'ardis_edg', edgStoreName: 'Cantos' } });
+  const res = await step.run(ctx, makeItem('CODIGO;ESPESOR\nC1;2\n'));
+  assert.equal(res.outcome, 'done');
+  assert.equal(calls[0].config.storeName, 'Cantos');
+  assert.equal(calls[0].config.outputDir, baseConfig.outputDir);
+});
+
+test('ardis_edg: sin nombre de almacén la configuración no es válida', () => {
+  assert.throws(() => steps.parseConfig('map_export', { ...baseConfig, outputType: 'ardis_edg', edgStoreName: 'Mal:nombre' }));
+});
+
+test('errores de la salida: EDG_WRITE_FAILED ⇒ retry', async (t) => {
+  fakeOutput(t, 'ardis_edg', async () => { throw new AppError('ocupado', 'EDG_WRITE_FAILED', 500); });
+  const ctx = makeCtx(makeTemplate({ target_kind: 'ardis_edg', fields: [{ api_field: 'ID', source_type: 'field', sql_field: 'CODIGO' }, { api_field: 'EdgeThick', source_type: 'field', sql_field: 'ESPESOR' }] }), {
+    config: { outputType: 'ardis_edg', edgStoreName: 'Cantos' },
+  });
+  const res = await step.run(ctx, makeItem());
+  assert.equal(res.outcome, 'retry');
+});

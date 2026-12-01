@@ -141,3 +141,16 @@ test('validateTemplate aplica las mismas reglas a la forma interna', () => {
   const broken = { ...template, fields: template.fields.slice(1) };
   assert.equal(validateTemplate(broken).valid, false);
 });
+
+test('targetKind ardis_edg: obligatorias ID y EdgeThick, clave con carácter no permitido', () => {
+  const edg = (fields) => validDoc({ targetKind: 'ardis_edg', fields });
+  const ok = validateMappingJson(edg([
+    { target: 'ID', source: 'field', sourceField: 'CODIGO' },
+    { target: 'EdgeThick', source: 'field', sourceField: 'ESPESOR' },
+  ]));
+  assert.deepEqual(ok.issues, []);
+  const missing = validateMappingJson(edg([{ target: 'DESCR', source: 'static', value: 'x' }]));
+  assert.ok(missing.issues.some((m) => m.includes('faltan las claves obligatorias de Ardis: ID, EdgeThick')));
+  const bad = validateMappingJson(edg([{ target: 'MI.CLAVE', source: 'static', value: '1' }]));
+  assert.ok(bad.issues.some((m) => m.includes('MI.CLAVE') && m.includes('.EDG')));
+});

@@ -2,6 +2,7 @@
 
 const { TRANSFORMS } = require('../../config/constants');
 const { STD_RECORD_KEYS, STD_DEFAULTS } = require('../../core/outputs/ardis-std/std-keys');
+const { EDG_RECORD_KEYS, EDG_DEFAULTS, REQUIRED_KEYS: EDG_REQUIRED_KEYS } = require('../../core/outputs/ardis-edg/edg-keys');
 const { KIND, SCHEMA_VERSION } = require('./mapping-json.schema');
 
 function exampleFor(targetKind) {
@@ -21,6 +22,23 @@ function exampleFor(targetKind) {
         { target: 'DIKTE', source: 'field', sourceField: 'ESPESOR' },
         { target: 'AANT', source: 'expression', expression: 'Math.max(0, STOCK)', default: '0' },
         { target: 'NOLIMIT', source: 'static', value: '0' },
+      ],
+    };
+  }
+  if (targetKind === 'ardis_edg') {
+    return {
+      kind: KIND,
+      schemaVersion: SCHEMA_VERSION,
+      name: 'Cantos ERP a Ardis',
+      description: 'Almacén de cantos desde el listado de cantos del ERP',
+      targetKind: 'ardis_edg',
+      filterExpression: null,
+      reader: { format: 'csv', options: { delimiter: ';', encoding: 'utf8', has_header: true } },
+      fields: [
+        { target: 'ID', source: 'field', sourceField: 'CODIGO', transform: 'trim' },
+        { target: 'DESCR', source: 'field', sourceField: 'DESCRIPCION' },
+        { target: 'EdgeThick', source: 'field', sourceField: 'ESPESOR' },
+        { target: 'PRIJS', source: 'field', sourceField: 'PRECIO' },
       ],
     };
   }
@@ -52,6 +70,18 @@ function describeStdKeys() {
   ];
 }
 
+function describeEdgKeys() {
+  const defaults = Object.entries(EDG_DEFAULTS).map(([key, value]) => `${key}=${value}`).join(', ');
+  return [
+    'Claves del almacén de cantos de Ardis (.EDG). Se escriben tal cual:',
+    ...EDG_RECORD_KEYS.map((key) => `- ${key}${EDG_REQUIRED_KEYS.includes(key) ? ' (OBLIGATORIA)' : ''}`),
+    `- Si no mapeas estas claves se escriben por defecto: ${defaults}.`,
+    `- Obligatorias: ${EDG_REQUIRED_KEYS.join(', ')}; una fila sin alguna de ellas se descarta.`,
+    '- Los decimales con coma se convierten a punto automáticamente en las claves numéricas.',
+    '- Puedes añadir claves propias de la fábrica (solo letras, números, "_" y "$").',
+  ];
+}
+
 function describeSampleFields(sampleFields) {
   if (!Array.isArray(sampleFields) || sampleFields.length === 0) return [];
   return [
@@ -63,15 +93,15 @@ function describeSampleFields(sampleFields) {
 
 /**
  * Instrucciones en texto plano para que una IA genere el JSON de mapeo.
- * @param {{ targetKind?: 'api'|'ardis_std', sampleFields?: Array<{ name: string, sampleValues?: any[] }> }} input
+ * @param {{ targetKind?: 'api'|'ardis_std'|'ardis_edg', sampleFields?: Array<{ name: string, sampleValues?: any[] }> }} input
  * @returns {string}
  */
 function buildAiInstructions({ targetKind = 'api', sampleFields = [] } = {}) {
-  const kind = targetKind === 'ardis_std' ? 'ardis_std' : 'api';
+  const kind = ['ardis_std', 'ardis_edg'].includes(targetKind) ? targetKind : 'api';
   const lines = [
     'Eres un asistente que prepara mapeos para KLSyncBridge.',
     'Un mapeo describe cómo convertir cada fila de un fichero de origen (CSV o Excel) en un registro de destino.',
-    `Destino de este mapeo (targetKind): ${kind === 'ardis_std' ? 'ardis_std (almacén de tableros de Ardis, fichero .STD)' : 'api (cuerpo JSON de una API)'}.`,
+    `Destino de este mapeo (targetKind): ${{ ardis_std: 'ardis_std (almacén de tableros de Ardis, fichero .STD)', ardis_edg: 'ardis_edg (almacén de cantos de Ardis, fichero .EDG)', api: 'api (cuerpo JSON de una API)' }[kind]}.`,
     '',
     'FORMATO DE RESPUESTA: devuelve SOLO el JSON, sin explicaciones ni bloques de texto alrededor. Estructura:',
     JSON.stringify(exampleFor(kind), null, 2),
@@ -96,6 +126,7 @@ function buildAiInstructions({ targetKind = 'api', sampleFields = [] } = {}) {
     '- Ejemplos: STOCK > 0 ? 1 : 0   |   String(CODIGO).padStart(6, "0")   |   COLOR === "BL" ? "Blanco" : COLOR   |   Number(PRECIO) * 1.21',
   ];
   if (kind === 'ardis_std') lines.push('', ...describeStdKeys());
+  if (kind === 'ardis_edg') lines.push('', ...describeEdgKeys());
   lines.push(...describeSampleFields(sampleFields));
   lines.push('', 'Recuerda: devuelve SOLO el JSON.');
   return lines.join('\n');

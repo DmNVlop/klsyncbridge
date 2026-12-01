@@ -31,12 +31,12 @@ const sampleInputSchema = z.object({
 });
 
 const aiInstructionsSchema = z.object({
-  targetKind: z.enum(['api', 'ardis_std']).optional(),
+  targetKind: z.enum(['api', 'ardis_std', 'ardis_edg']).optional(),
   sampleFields: z.array(z.object({ name: z.string(), sampleValues: z.array(z.any()).optional() })).max(1000).optional(),
 });
 
 const previewSchema = z.object({
-  targetKind: z.enum(['api', 'ardis_std']),
+  targetKind: z.enum(['api', 'ardis_std', 'ardis_edg']),
   filterExpression: z.string().nullable().optional(),
   fields: z.array(z.object({
     api_field: z.string(),
@@ -61,7 +61,7 @@ router.get('/', (req, res) => {
 // Rutas literales antes de '/:id' para que no se interpreten como id
 router.get('/ai-instructions', (req, res) => {
   try {
-    const targetKind = req.query.targetKind === 'ardis_std' ? 'ardis_std' : 'api';
+    const targetKind = ['ardis_std', 'ardis_edg'].includes(req.query.targetKind) ? req.query.targetKind : 'api';
     return sendText(res, buildAiInstructions({ targetKind }));
   } catch (err) { return fromError(res, err); }
 });

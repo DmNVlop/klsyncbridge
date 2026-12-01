@@ -12,6 +12,9 @@ const eventsService = require('../../services/events.service');
 const {
   STD_RECORD_KEYS, STD_DEFAULTS, STD_IGNORED_KEYS, STD_HEADER_KEYS, STD_KEY_PATTERN,
 } = require('../../core/outputs/ardis-std/std-keys');
+const {
+  EDG_RECORD_KEYS, EDG_DEFAULTS, EDG_IGNORED_KEYS, EDG_KEY_PATTERN, REQUIRED_KEYS: EDG_REQUIRED_KEYS, NUMERIC_KEYS: EDG_NUMERIC_KEYS,
+} = require('../../core/outputs/ardis-edg/edg-keys');
 
 const { ValidationError } = require('../../utils/errors');
 
@@ -41,6 +44,20 @@ router.get('/std-keys', (req, res) => {
       ignoredKeys: STD_IGNORED_KEYS,
       headerKeys: STD_HEADER_KEYS,
       keyPattern: STD_KEY_PATTERN.source,
+    });
+  } catch (err) { return fromError(res, err); }
+});
+
+// Catálogo de claves del almacén de cantos Ardis (.EDG) para el editor de mapeo (única fuente: core/outputs/ardis-edg/edg-keys)
+router.get('/edg-keys', (req, res) => {
+  try {
+    return success(res, {
+      recordKeys: EDG_RECORD_KEYS.map((key) => ({ key, label: key, required: EDG_REQUIRED_KEYS.includes(key) })),
+      defaults: EDG_DEFAULTS,
+      ignoredKeys: EDG_IGNORED_KEYS,
+      requiredKeys: EDG_REQUIRED_KEYS,
+      numericKeys: EDG_NUMERIC_KEYS,
+      keyPattern: EDG_KEY_PATTERN.source,
     });
   } catch (err) { return fromError(res, err); }
 });

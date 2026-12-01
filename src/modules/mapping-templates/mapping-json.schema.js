@@ -4,10 +4,11 @@ const { z } = require('zod');
 const { TRANSFORMS } = require('../../config/constants');
 const { checkExpressionSyntax } = require('../../core/data-pipeline/expressions');
 const { STD_KEY_PATTERN, REQUIRED_KEYS } = require('../../core/outputs/ardis-std/std-keys');
+const { EDG_KEY_PATTERN, REQUIRED_KEYS: EDG_REQUIRED_KEYS } = require('../../core/outputs/ardis-edg/edg-keys');
 
 const KIND = 'klsyncbridge.mapping';
 const SCHEMA_VERSION = 1;
-const TARGET_KINDS = ['api', 'ardis_std'];
+const TARGET_KINDS = ['api', 'ardis_std', 'ardis_edg'];
 const SOURCES = ['field', 'static', 'expression'];
 const READER_FORMATS = ['auto', 'csv', 'excel'];
 const ENCODINGS = ['utf8', 'latin1'];
@@ -100,6 +101,9 @@ const mappingJsonSchema = z.object({
     if (doc.targetKind === 'ardis_std' && field.target && !STD_KEY_PATTERN.test(field.target)) {
       add(at('target'), `"${field.target}" no es una clave válida del almacén .STD (solo letras, números, "_" y "$")`);
     }
+    if (doc.targetKind === 'ardis_edg' && field.target && !EDG_KEY_PATTERN.test(field.target)) {
+      add(at('target'), `"${field.target}" no es una clave válida del almacén de cantos .EDG (solo letras, números, "_" y "$")`);
+    }
     if (field.target) {
       if (seen.has(field.target)) add(at('target'), `"${field.target}" está repetido`);
       seen.add(field.target);
@@ -108,6 +112,10 @@ const mappingJsonSchema = z.object({
 
   if (doc.targetKind === 'ardis_std') {
     const missing = REQUIRED_KEYS.filter((key) => !seen.has(key));
+    if (missing.length > 0) add(['fields'], `faltan las claves obligatorias de Ardis: ${missing.join(', ')}`);
+  }
+  if (doc.targetKind === 'ardis_edg') {
+    const missing = EDG_REQUIRED_KEYS.filter((key) => !seen.has(key));
     if (missing.length > 0) add(['fields'], `faltan las claves obligatorias de Ardis: ${missing.join(', ')}`);
   }
 });

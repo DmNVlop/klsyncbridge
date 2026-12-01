@@ -12,9 +12,9 @@ const { isValidWindowsFileName } = require('../../../../utils/validators');
 const { credentialAccess } = require('../../../credentials/credential-access.service');
 
 const MAX_REASONS = 20;
-const FILE_RETRYABLE_CODES = new Set(['EBUSY', 'EPERM', 'EACCES', 'EAGAIN', 'ETIMEDOUT', 'STD_WRITE_FAILED']);
+const FILE_RETRYABLE_CODES = new Set(['EBUSY', 'EPERM', 'EACCES', 'EAGAIN', 'ETIMEDOUT', 'STD_WRITE_FAILED', 'EDG_WRITE_FAILED']);
 
-const OUTPUT_TYPES = ['ardis_std', 'csv', 'json', 'endpoint'];
+const OUTPUT_TYPES = ['ardis_std', 'ardis_edg', 'csv', 'json', 'endpoint'];
 const nonEmpty = (value) => typeof value === 'string' && value.trim() !== '';
 
 const configSchema = z.object({
@@ -27,11 +27,12 @@ const configSchema = z.object({
   encoding: z.enum(['utf8', 'latin1']).optional().meta({ title: 'Codificación (CSV)' }),
   hasHeader: z.boolean().default(true).meta({ title: 'La primera fila es la cabecera' }),
   sheetName: z.string().trim().optional().meta({ title: 'Hoja (Excel)', description: 'Vacío = la primera.' }),
-  outputType: z.enum(OUTPUT_TYPES).meta({ title: 'Salida', description: 'ardis_std = almacén de tableros .STD; csv/json = fichero; endpoint = API.' }),
+  outputType: z.enum(OUTPUT_TYPES).meta({ title: 'Salida', description: 'ardis_std = almacén de tableros .STD; ardis_edg = almacén de cantos .EDG; csv/json = fichero; endpoint = API.' }),
   outputDir: z.string().trim().optional().meta({ title: 'Carpeta de salida', description: 'Para .STD, CSV y JSON. Admite rutas UNC.' }),
   outputCredentialId: z.string().optional()
     .meta({ title: 'Credencial de red de la salida', description: 'Solo si la carpeta de salida es UNC y necesita usuario.', resource: 'network_credential' }),
   stdStoreName: z.string().trim().optional().meta({ title: 'Nombre del almacén .STD', description: 'Sin extensión.' }),
+  edgStoreName: z.string().trim().optional().meta({ title: 'Nombre del almacén de cantos .EDG', description: 'Sin extensión.' }),
   stdRest: z.string().trim().optional().meta({ title: 'Almacén de retales asociado (REST)' }),
   stdAlgmach: z.string().trim().optional().meta({ title: 'Máquina por defecto (ALGMACH)' }),
   csvDelimiter: z.string().trim().max(1).optional().meta({ title: 'Delimitador del CSV de salida', description: 'Por defecto ;' }),
@@ -43,6 +44,9 @@ const configSchema = z.object({
   if (config.outputType !== 'endpoint' && !nonEmpty(config.outputDir)) fail('outputDir', 'Indica la carpeta de salida');
   if (config.outputType === 'ardis_std' && !isValidWindowsFileName(config.stdStoreName)) {
     fail('stdStoreName', 'Indica el nombre del almacén .STD: sin \\ / : * ? " < > |, sin punto ni espacio final y distinto de CON, PRN, AUX, NUL, COM1-9 o LPT1-9');
+  }
+  if (config.outputType === 'ardis_edg' && !isValidWindowsFileName(config.edgStoreName)) {
+    fail('edgStoreName', 'Indica el nombre del almacén de cantos .EDG: sin \ / : * ? " < > |, sin punto ni espacio final y distinto de CON, PRN, AUX, NUL, COM1-9 o LPT1-9');
   }
   if (config.outputType === 'endpoint' && !nonEmpty(config.apiConfigId)) fail('apiConfigId', 'Elige la configuración de API');
 });
@@ -82,6 +86,15 @@ const OUTPUT_TARGETS = {
       outputDir: ctx.config.outputDir,
       storeName: ctx.config.stdStoreName,
       header: Object.fromEntries([['REST', ctx.config.stdRest], ['ALGMACH', ctx.config.stdAlgmach]].filter(([, v]) => nonEmpty(v))),
+      jobId: null,
+    }),
+  },
+  ardis_edg: {
+    output: findByType('ardis_edg'),
+    usesFolder: true,
+    buildConfig: (ctx) => ({
+      outputDir: ctx.config.outputDir,
+      storeName: ctx.config.edgStoreName,
       jobId: null,
     }),
   },
