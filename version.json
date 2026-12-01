@@ -1,5 +1,5 @@
 {
-  "version": "2.4.3",
-  "release_date": "2026-11-13",
-  "changelog": "- «La plataforma puede responder ON_HOLD (presupuesto retenido): se trata como entregado y no se reintenta»."
+  "version": "2.4.4",
+  "release_date": "2026-12-01",
+  "changelog": "- Actualización de mantenimiento v2.4.4"
 }
