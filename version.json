@@ -1,5 +1,5 @@
 {
-  "version": "2.4.4",
+  "version": "2.4.5",
   "release_date": "2026-12-01",
-  "changelog": "- Actualización de mantenimiento v2.4.4"
+  "changelog": "Filtro estricto en almacenes STD/EDG y aviso de columnas desconocidas"
 }
